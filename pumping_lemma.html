@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Pumping Lemma Demonstrator</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', Tahoma, sans-serif;
+      margin: 0;
+      padding: 0;
+      background: linear-gradient(to bottom, #6a11cb, #071224);
+      color: #29107e;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #fff;
+      text-align: center;
+      padding: 15px;
+    }
+    .card {
+      background: #fff;
+      border-radius: 16px;
+      padding: 15px;
+      margin: 10px;
+      width: 95%;
+      max-width: 600px;
+      box-shadow: 0px 6px 15px rgba(0,0,0,0.2);
+    }
+    .card h2 {
+      font-size: 1.2em;
+      margin-bottom: 10px;
+    }
+    select, input, button {
+      width: 100%;
+      padding: 12px;
+      margin: 8px 0;
+      border-radius: 8px;
+      border: 1px solid #aaa;
+      font-size: 16px;
+      box-sizing: border-box;
+    }
+    button {
+      background: #060f20;
+      color: white;
+      border: none;
+      font-weight: bold;
+      transition: background 0.2s;
+      cursor: pointer;
+    }
+    button:hover {
+      background: #030814;
+    }
+    .output {
+      background: #f0f9ff;
+      border-left: 5px solid #030c1c;
+      padding: 10px;
+      margin-top: 10px;
+      font-family: monospace;
+      white-space: pre-wrap;
+      border-radius: 10px;
+      font-size: 14px;
+    }
+    video, canvas {
+      width: 100%;
+      border-radius: 12px;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <h1>📘 Pumping Lemma Demo</h1>
+
+  <div class="card">
+    <h2>Step 1: Select Language</h2>
+    <select id="lang" onchange="updateTheory()">
+      <option value="1">{ aⁿ bⁿ | n ≥ 1 }</option>
+      <option value="2">{ w ∈ {0,1}* | w ends in "01" }</option>
+      <option value="3">{ w ∈ {a, b}* | even number of a's }</option>
+      <option value="4">Other (custom rule)</option>
+    </select>
+  </div>
+
+  <div class="card">
+    <h2>📖 Theory Explanation</h2>
+    <div id="theory" class="output">Select a language to see its theory...</div>
+  </div>
+
+  <div class="card">
+    <h2>Step 2: Enter Inputs</h2>
+    <input type="text" id="string" placeholder="Enter test string">
+    <input type="number" id="p" min="1" placeholder="Enter pumping length p">
+    <input type="text" id="customRule" placeholder="Custom rule e.g. s => s.length % 2 === 0">
+    <button onclick="run()">▶ Run Demonstration</button>
+  </div>
+
+  <div class="card">
+    <h2>Step 3: Extra Questions (Camera)</h2>
+    <button onclick="startCamera()">📷 Open Camera</button>
+    <video id="cameraStream" autoplay playsinline style="display:none;"></video>
+    <button id="capture" style="display:none;" onclick="capturePhoto()">📸 Capture</button>
+    <canvas id="snapshot" style="display:none;"></canvas>
+    <div id="cameraResult" class="output"></div>
+  </div>
+
+  <div class="card">
+    <h2>Results</h2>
+    <div id="results" class="output"></div>
+  </div>
+
+  <script>
+    function splitString(s, p) {
+      if (s.length < p) return null;
+      let x = s.slice(0, p-1);
+      let y = s.slice(p-1, p);
+      let z = s.slice(p);
+      return [x, y, z];
+    }
+
+    function pump(x, y, z, n) {
+      return x + y.repeat(n) + z;
+    }
+
+    function checkLang(s, option, customRule) {
+      if (option === "1") {
+        let aCount = 0;
+        for (let ch of s) {
+          if (ch === "a") aCount++;
+          else break;
+        }
+        let bCount = s.length - aCount;
+        return aCount > 0 && bCount > 0 && aCount === bCount && /^a*b*$/.test(s);
+      } else if (option === "2") {
+        return s.endsWith("01");
+      } else if (option === "3") {
+        return (s.split("a").length - 1) % 2 === 0;
+      } else if (option === "4" && customRule) {
+        try { return customRule(s); } catch { return false; }
+      }
+      return null;
+    }
+
+    function run() {
+      const option = document.getElementById("lang").value;
+      const s = document.getElementById("string").value.trim();
+      const p = parseInt(document.getElementById("p").value);
+      const customRuleText = document.getElementById("customRule").value.trim();
+      const results = document.getElementById("results");
+      results.innerText = "";
+
+      if (!s || isNaN(p)) {
+        results.innerText = "⚠ Please enter a string and pumping length.";
+        return;
+      }
+
+      const split = splitString(s, p);
+      if (!split) {
+        results.innerText = "⚠ Length of string is too short for given p.";
+        return;
+      }
+      const [x, y, z] = split;
+      results.innerText += `Split: x = '${x}', y = '${y}', z = '${z}'\n\n`;
+
+      let pumped = [];
+      for (let n = 0; n <= 4; n++) {
+        let ps = pump(x, y, z, n);
+        pumped.push(ps);
+        results.innerText += `n = ${n}: ${ps}\n`;
+      }
+
+      let valid = true;
+      let customRule = null;
+      if (option === "4" && customRuleText) {
+        try {
+          customRule = eval(customRuleText);
+        } catch (e) {
+          results.innerText += `\nError in custom rule: ${e}`;
+          return;
+        }
+      }
+
+      for (let n = 0; n < pumped.length; n++) {
+        if (!checkLang(pumped[n], option, customRule)) {
+          results.innerText += `\n❌ Pumped string for n = ${n} fails language rules.`;
+          valid = false;
+          break;
+        }
+      }
+
+      results.innerText += valid
+        ? "\n✅ The language IS regular (under given rule)."
+        : "\n❌ The language is NOT regular (fails Pumping Lemma).";
+    }
+
+    // 📖 Theory + 🔊 Voice Assistant
+    function updateTheory() {
+      const option = document.getElementById("lang").value;
+      const theoryBox = document.getElementById("theory");
+      let explanation = "";
+
+      if (option === "1") {
+        explanation = "Language { aⁿ bⁿ | n ≥ 1 } means strings with equal number of a's followed by equal number of b's. Pumping lemma shows this language is NOT regular because pumping breaks the balance between a's and b's.";
+      } else if (option === "2") {
+        explanation = "Language { w ∈ {0,1}* | w ends with 01 } is regular. A finite automaton can check the last two symbols, making it easy to recognize.";
+      } else if (option === "3") {
+        explanation = "Language { w ∈ {a,b}* | even number of a's } is regular. It can be recognized by a two-state automaton that tracks whether the count of a's is even or odd.";
+      } else {
+        explanation = "Custom rule selected. The theory depends on your custom condition. Apply the pumping lemma accordingly.";
+      }
+
+      // Show text theory
+      theoryBox.innerText = explanation;
+
+      // Speak theory
+      const msg = new SpeechSynthesisUtterance(explanation);
+      msg.lang = "en-US";
+      msg.rate = 1;
+      window.speechSynthesis.cancel(); // stop previous speech
+      window.speechSynthesis.speak(msg);
+    }
+
+    // Camera handling
+    let stream;
+    function startCamera() {
+      const video = document.getElementById("cameraStream");
+      const captureBtn = document.getElementById("capture");
+      navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" } })
+        .then(s => {
+          stream = s;
+          video.srcObject = s;
+          video.style.display = "block";
+          captureBtn.style.display = "block";
+        })
+        .catch(err => {
+          alert("Camera access denied: " + err);
+        });
+    }
+
+    function capturePhoto() {
+      const video = document.getElementById("cameraStream");
+      const canvas = document.getElementById("snapshot");
+      canvas.style.display = "block";
+      const ctx = canvas.getContext("2d");
+      canvas.width = video.videoWidth;
+      canvas.height = video.videoHeight;
+      ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+      document.getElementById("cameraResult").innerText =
+        "📸 Captured question image saved in canvas (can be processed further).";
+    }
+  </script>
+</body>
+</html>

@@ -1,0 +1,284 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Pumping Lemma — Interactive Demo</title>
+  <style>
+    :root{
+      --bg:#0f1115; --card:#0f1720; --muted:#9aa5b1; --accent:#ff4d6d; --glass: rgba(255,255,255,0.03);
+      --glass-2: rgba(255,255,255,0.02);
+    }
+    *{box-sizing:border-box}
+    html,body{height:100%;margin:0;font-family:Inter,ui-sans-serif,system-ui,Segoe UI,Roboto,'Helvetica Neue',Arial}
+    body{background:linear-gradient(180deg,#060608 0%, #071226 60%);color:#e6eef6;line-height:1.45}
+    .container{max-width:1100px;margin:36px auto;padding:28px}
+    .header{display:flex;align-items:center;justify-content:space-between;gap:16px}
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{width:56px;height:56px;border-radius:12px;background:linear-gradient(135deg,#ff6b81,#ffb86b);display:flex;align-items:center;justify-content:center;font-weight:700;color:#09101a;font-size:18px;box-shadow:0 6px 20px rgba(0,0,0,0.6)}
+    h1{font-size:20px;margin:0}
+    p.lead{color:var(--muted);margin:4px 0 0;font-size:14px}
+
+    .grid{display:grid;grid-template-columns:1fr 420px;gap:24px;margin-top:22px}
+    .card{background:linear-gradient(180deg,var(--card),#08121a);padding:18px;border-radius:14px;box-shadow:0 8px 30px rgba(2,6,23,0.6);border:1px solid rgba(255,255,255,0.03)}
+
+    .explain h2{margin:0 0 8px}
+    .explain p{color:var(--muted);margin:0 0 12px}
+
+    .controls{display:flex;gap:8px;flex-wrap:wrap}
+    select,input[type=number],button{padding:10px 12px;border-radius:10px;border:none;background:var(--glass);color:inherit}
+    button.primary{background:linear-gradient(90deg,var(--accent),#ff7a8a);font-weight:600;cursor:pointer;border:0}
+
+    .visual{height:280px;display:flex;flex-direction:column;gap:12px;align-items:center;justify-content:center;padding:14px}
+    .tape{width:100%;max-width:620px;background:var(--glass-2);padding:12px;border-radius:12px;display:flex;gap:6px;justify-content:center;flex-wrap:wrap}
+    .cell{min-width:30px;padding:8px 10px;border-radius:8px;background:rgba(0,0,0,0.25);border:1px solid rgba(255,255,255,0.03);text-align:center;font-family:monospace}
+    .cell.y{background:rgba(255,77,109,0.12);border-color:rgba(255,77,109,0.25)}
+    .cell.pumped{box-shadow:0 6px 18px rgba(255,77,109,0.12);transform:scale(1.06)}
+
+    .steps{display:flex;flex-direction:column;gap:8px}
+    .step{padding:10px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,0.02),transparent);border:1px solid rgba(255,255,255,0.02)}
+    .muted{color:var(--muted);font-size:13px}
+
+    .result{margin-top:12px;padding:12px;border-radius:12px;text-align:center;font-weight:600}
+    .result.good{background:linear-gradient(90deg,#0a6b40,#1bb977);color:#ecffef}
+    .result.bad{background:linear-gradient(90deg,#5a1122,#a93b4f);color:#fff0f2}
+
+    footer{margin-top:24px;color:var(--muted);font-size:13px;text-align:center}
+
+    /* responsive */
+    @media (max-width:980px){.grid{grid-template-columns:1fr}}
+
+    /* little micro interactions */
+    .hint{font-size:13px;color:var(--muted)}
+    .toggle{cursor:pointer;padding:8px;border-radius:8px}
+  </style>
+</head>
+<body>
+  <div class="container">
+    <div class="header">
+      <div class="brand">
+        <div class="logo">PL</div>
+        <div>
+          <h1>Pumping Lemma — Interactive Demo</h1>
+          <p class="lead">Visualize the pumping lemma for regular languages with examples and step-by-step pumping.</p>
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;align-items:center">
+        <div class="hint">Try example: <strong>a<sup>n</sup>b<sup>n</sup></strong> — it is not regular.</div>
+        <button id="themeToggle" class="toggle">Toggle</button>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="card explain">
+        <h2>What is the Pumping Lemma?</h2>
+        <p>The pumping lemma for regular languages is a property used to prove that some languages are <em>not</em> regular. It says: for any regular language there exists a pumping length <strong>p</strong> such that any string s with |s| ≥ p can be split into s = xyz with <em>|xy| ≤ p</em>, <em>|y| &gt; 0</em>, and for all <em>i ≥ 0</em>, <em>xy<sup>i</sup>z</em> is in the language.</p>
+
+        <div style="margin-top:12px" class="controls">
+          <label>
+            Language:
+            <select id="langSelect">
+              <option value="anbn">L = { a^n b^n | n ≥ 0 } (not regular)</option>
+              <option value="aStarbStar">L = a* b* (regular)</option>
+              <option value="custom">Custom (regex-like)</option>
+            </select>
+          </label>
+
+          <label id="customLabel" style="display:none">
+            Custom (simple):
+            <input id="customPattern" placeholder="e.g. a+b+ or (ab)*" />
+          </label>
+
+          <label>
+            pumping length p:
+            <input id="pVal" type="number" min="1" value="4" />
+          </label>
+
+          <label>
+            choose s (n-value):
+            <input id="nVal" type="number" min="0" value="4" />
+          </label>
+
+          <button id="buildBtn" class="primary">Build string & Visualize</button>
+        </div>
+
+        <div style="margin-top:14px" class="steps">
+          <div class="step"><strong>Step 1 — pick p</strong> (the adversary provides a pumping length; you pick a string s with |s| ≥ p).</div>
+          <div class="step"><strong>Step 2 — decomposition</strong> choose a decomposition s = x y z where |xy| ≤ p and |y| &gt; 0.</div>
+          <div class="step"><strong>Step 3 — pump</strong> check xy<sup>i</sup>z for i = 0,1,2,... to find a contradiction (or not).</div>
+        </div>
+
+      </div>
+
+      <div class="card">
+        <div class="visual">
+          <div style="width:100%" class="tape" id="tape"></div>
+          <div style="width:100%;display:flex;gap:8px;align-items:center;justify-content:center">
+            <label class="muted">choose y range (within first p chars):</label>
+            <input id="yStart" type="number" min="0" value="1" style="width:80px" />
+            <input id="yLen" type="number" min="1" value="1" style="width:80px" />
+            <button id="markBtn">Mark y</button>
+            <button id="pumpBtn" class="primary">Pump i=0..4</button>
+          </div>
+
+          <div id="pumpResults" style="width:100%"></div>
+        </div>
+      </div>
+
+    </div>
+
+    <footer class="muted">Made for learning — interactive pumping lemma steps. Try different p and decompositions to see how proofs are built.</footer>
+  </div>
+
+  <script>
+    // small interactive script
+    const langSelect = document.getElementById('langSelect');
+    const customLabel = document.getElementById('customLabel');
+    const customPattern = document.getElementById('customPattern');
+    const pVal = document.getElementById('pVal');
+    const nVal = document.getElementById('nVal');
+    const buildBtn = document.getElementById('buildBtn');
+    const tape = document.getElementById('tape');
+    const markBtn = document.getElementById('markBtn');
+    const pumpBtn = document.getElementById('pumpBtn');
+    const yStart = document.getElementById('yStart');
+    const yLen = document.getElementById('yLen');
+    const pumpResults = document.getElementById('pumpResults');
+    const themeToggle = document.getElementById('themeToggle');
+
+    let current = '';
+    let cells = [];
+
+    langSelect.addEventListener('change', ()=>{
+      customLabel.style.display = langSelect.value === 'custom' ? 'inline-block' : 'none';
+    });
+
+    themeToggle.addEventListener('click', ()=>{
+      document.body.style.filter = document.body.style.filter ? '' : 'invert(0.01) hue-rotate(170deg)';
+    });
+
+    function buildString(){
+      const lang = langSelect.value;
+      const n = Math.max(0, parseInt(nVal.value||0));
+      if(lang === 'anbn'){
+        current = 'a'.repeat(n) + 'b'.repeat(n);
+      } else if(lang === 'aStarbStar'){
+        current = 'a'.repeat(n) + 'b'.repeat(Math.max(0, parseInt((nVal.value||0))));
+      } else {
+        // very simple custom support: a+b+ means a^n b^m where n,m >=1
+        const pat = (customPattern.value||'a+b+').trim();
+        if(pat === 'a+b+'){
+          current = 'a'.repeat(n) + 'b'.repeat(n);
+        } else if(pat === '(ab)*'){
+          current = 'ab'.repeat(n);
+        } else {
+          current = 'a'.repeat(n) + 'b'.repeat(n);
+        }
+      }
+      if(current.length < parseInt(pVal.value||1)){
+        // ensure |s| >= p
+        const need = parseInt(pVal.value||1) - current.length;
+        current += 'a'.repeat(need);
+      }
+      renderTape();
+    }
+
+    function renderTape(){
+      tape.innerHTML = '';
+      cells = [];
+      for(let i=0;i<current.length;i++){
+        const c = document.createElement('div');
+        c.className = 'cell';
+        c.textContent = current[i];
+        c.dataset.idx = i;
+        tape.appendChild(c);
+        cells.push(c);
+      }
+      // set default ranges
+      yStart.min = 0; yStart.max = Math.max(0, parseInt(pVal.value||1)-1);
+      yStart.value = Math.min(parseInt(yStart.value||1), yStart.max);
+      yLen.value = 1;
+      pumpResults.innerHTML = '';
+    }
+
+    buildBtn.addEventListener('click', ()=>{
+      buildString();
+    });
+
+    markBtn.addEventListener('click', ()=>{
+      // clear
+      cells.forEach(c=>{c.classList.remove('y');c.classList.remove('pumped')});
+      const start = Math.max(0, Math.min(cells.length-1, parseInt(yStart.value||0)));
+      let len = Math.max(1, Math.min(cells.length-start, parseInt(yLen.value||1)));
+      for(let i=start;i<start+len;i++){
+        if(cells[i]) cells[i].classList.add('y');
+      }
+      pumpResults.innerHTML = '<div class="muted">Marked y from index '+start+' length '+len+'. Now press Pump.</div>';
+    });
+
+    pumpBtn.addEventListener('click', ()=>{
+      pumpResults.innerHTML = '';
+      const start = Math.max(0, Math.min(cells.length-1, parseInt(yStart.value||0)));
+      let len = Math.max(1, Math.min(cells.length-start, parseInt(yLen.value||1)));
+      const x = current.slice(0,start);
+      const y = current.slice(start,start+len);
+      const z = current.slice(start+len);
+      const p = parseInt(pVal.value||1);
+
+      const title = document.createElement('div');
+      title.className='muted';
+      title.textContent = `Decomposition: s = x y z with |xy| ≤ p. x='${x}' y='${y}' z='${z}'`;
+      pumpResults.appendChild(title);
+
+      // run i =0..4
+      for(let i=0;i<=4;i++){
+        const sPump = x + y.repeat(i) + z;
+        const ok = testMembership(sPump);
+        const box = document.createElement('div');
+        box.className = 'result ' + (ok? 'good':'bad');
+        box.style.marginTop = '8px';
+        box.textContent = `i=${i} → ` + sPump + (sPump.length>40? ' (len='+sPump.length+')':'' ) + ' → ' + (ok? 'belongs to L':'does NOT belong to L');
+        pumpResults.appendChild(box);
+        // small visual flash when pumped for i=2
+        if(i===2){
+          flashPumped(x.length, y.length);
+        }
+      }
+
+    });
+
+    function flashPumped(start,len){
+      cells.forEach(c=>c.classList.remove('pumped'));
+      for(let i=start;i<start+len;i++){
+        if(cells[i]){
+          cells[i].classList.add('pumped');
+        }
+      }
+      setTimeout(()=>cells.forEach(c=>c.classList.remove('pumped')),900);
+    }
+
+    // Very small "membership testers" for demo languages
+    function testMembership(s){
+      const lang = langSelect.value;
+      if(lang === 'anbn'){
+        // check if s is a^n b^n exactly
+        const m = s.match(/^a+b+$/);
+        if(!m) return false;
+        const aCount = s.split('b')[0].length;
+        const bCount = s.split('a').pop().length;
+        return aCount === bCount;
+      } else if(lang === 'aStarbStar'){
+        return /^a*b*$/.test(s);
+      } else {
+        const pat = (customPattern.value||'a+b+').trim();
+        if(pat === 'a+b+') return /^a+b+$/.test(s) && s.replace(/b+$/,'').length === s.match(/^a+/)[0].length; // naive
+        if(pat === '(ab)*') return /^(ab)*$/.test(s);
+        return false;
+      }
+    }
+
+    // build initial
+    buildString();
+  </script>
+</body>
+</html>
